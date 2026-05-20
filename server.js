@@ -16,6 +16,7 @@ const app = express();
 
 const PORT = process.env.PORT || 3000;
 const MONGO_URL = process.env.MONGO_URL || '';
+const IS_VERCEL = !!process.env.VERCEL;
 const JWT_SECRET = process.env.JWT_SECRET || 'changeme';
 const ADMIN_USER = process.env.ADMIN_USER || 'admin';
 const ADMIN_PASS = process.env.ADMIN_PASS || 'murotaliM51A';
@@ -80,8 +81,13 @@ async function initDb() {
       Attempt = mongoose.models.Attempt || mongoose.model('Attempt', AttemptSchema);
       return;
     } catch (err) {
+      if (IS_VERCEL) {
+        throw new Error(`MongoDB connection failed on Vercel: ${err.message || err}`);
+      }
       console.warn('MongoDB unavailable, falling back to local JSON storage:', err.message || err);
     }
+  } else if (IS_VERCEL) {
+    throw new Error('MONGO_URL is required on Vercel');
   } else {
     console.warn('MONGO_URL not set; using local db.json storage');
   }
